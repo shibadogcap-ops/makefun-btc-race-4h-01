@@ -143,37 +143,37 @@ def on_batch(state, batch):
         if pending is None:
             if slow_ret is not None and slow_ret <= DOWN_EXIT_BPS and qty > 0:
                 pending = "core_sell"
-                return _sell(state, qty)
+                return [_sell(state, qty)]
             if slice_out:
                 if state.seq >= slice_due_seq and state.cash >= ROT_SLICE_UNITS:
                     qty_at_decision = qty
                     pending = "slice_buy"
-                    return _buy(state, ROT_SLICE_UNITS)
+                    return [_buy(state, ROT_SLICE_UNITS)]
             elif state.seq - last_rot_seq >= ROT_EVERY and value > ROT_SLICE_UNITS:
                 slice_qty = qty * ROT_SLICE_UNITS // value
                 if slice_qty > 0:
                     qty_at_decision = qty
                     last_rot_seq = state.seq
                     pending = "slice_sell"
-                    return _sell(state, slice_qty)
+                    return [_sell(state, slice_qty)]
         return []
 
     # Core off: heartbeat cycling plus the trend-gated re-entry.
     if pending is None:
         if qty > 0 and hb_filled_seq is not None and state.seq - hb_filled_seq >= HB_HOLD:
             pending = "hb_sell"
-            return _sell(state, qty)
+            return [_sell(state, qty)]
         if qty == 0:
             if (slow_ret is None and not entered_once) or (slow_ret is not None and slow_ret >= REENTER_BPS):
                 notional = min(state.cash * CORE_BPS // 10_000, state.weight_room(SYMBOL))
                 if notional >= MIN_BUY_UNITS:
                     entered_once = True
                     pending = "core_buy"
-                    return _buy(state, notional)
+                    return [_buy(state, notional)]
             elif state.seq - last_rot_seq >= ROT_EVERY and state.cash >= HB_BUY_UNITS:
                 last_rot_seq = state.seq
                 pending = "hb_buy"
-                return _buy(state, HB_BUY_UNITS)
+                return [_buy(state, HB_BUY_UNITS)]
     return []
 
 
